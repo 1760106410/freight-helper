@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>运费助手</title>
+  <link rel="stylesheet" href="app.css">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ===== 首页 ===== -->
+  <div id="page-index" class="page active">
+    <div class="nav-bar">运费助手</div>
+    <div class="container">
+      <!-- 搜索框 -->
+      <div class="search-box" onclick="router.go('search')">
+        <span class="icon">🔍</span>
+        <span class="placeholder">搜索产品名称...</span>
+      </div>
+
+      <!-- 热门分类 -->
+      <div class="section" id="category-section" style="display:none">
+        <div class="section-title">热门分类</div>
+        <div class="category-tags" id="category-tags"></div>
+      </div>
+
+      <!-- 产品列表 -->
+      <div class="section">
+        <div class="section-title">产品列表</div>
+        <div id="index-product-list">
+          <div class="loading">加载中...</div>
+        </div>
+      </div>
+    </div>
+    <!-- TabBar -->
+    <div class="tab-bar">
+      <div class="tab-item active" onclick="router.go('index')">
+        <span>🏠</span><span>首页</span>
+      </div>
+      <div class="tab-item" onclick="router.go('search')">
+        <span>🔍</span><span>搜索</span>
+      </div>
+      <div class="tab-item" onclick="router.go('mine')">
+        <span>👤</span><span>我的</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 搜索页 ===== -->
+  <div id="page-search" class="page">
+    <div class="nav-bar">搜索</div>
+    <div class="container">
+      <div class="search-bar">
+        <div class="search-input-wrap">
+          <span class="icon">🔍</span>
+          <input id="search-keyword" class="search-input" placeholder="输入产品名称"
+            oninput="searchPage.onInput(this.value)"
+            onkeypress="if(event.key==='Enter') searchPage.doSearch()">
+          <span class="clear-icon" id="search-clear" onclick="searchPage.clear()" style="display:none">✕</span>
+        </div>
+        <div class="search-btn" onclick="searchPage.doSearch()">搜索</div>
+      </div>
+
+      <!-- 搜索提示 -->
+      <div class="search-tip" id="search-tip">
+        <div class="tip-icon">💡</div>
+        <div class="tip-text">输入产品名称快速查询运费</div>
+      </div>
+
+      <!-- 搜索结果 -->
+      <div id="search-results" style="display:none">
+        <div class="result-title" id="result-title"></div>
+        <div class="product-list" id="search-result-list"></div>
+      </div>
+    </div>
+    <!-- TabBar -->
+    <div class="tab-bar">
+      <div class="tab-item" onclick="router.go('index')">
+        <span>🏠</span><span>首页</span>
+      </div>
+      <div class="tab-item active" onclick="router.go('search')">
+        <span>🔍</span><span>搜索</span>
+      </div>
+      <div class="tab-item" onclick="router.go('mine')">
+        <span>👤</span><span>我的</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 运费详情页 ===== -->
+  <div id="page-fee" class="page">
+    <div class="nav-bar nav-bar-back">
+      <span class="back-btn" onclick="router.back()">‹</span>
+      <span id="fee-nav-title">运费查询</span>
+    </div>
+    <div class="container" id="fee-content">
+      <div class="loading">加载中...</div>
+    </div>
+  </div>
+
+  <!-- ===== 我的页面 ===== -->
+  <div id="page-mine" class="page">
+    <div class="nav-bar">我的</div>
+    <div class="container">
+      <!-- 用户信息卡片 -->
+      <div class="user-card">
+        <div class="user-avatar" id="mine-avatar">👤</div>
+        <div class="user-info">
+          <div class="user-name" id="mine-username">微信用户</div>
+          <div class="user-id" id="mine-userid"></div>
+        </div>
+      </div>
+
+      <!-- 管理员入口 -->
+      <div class="card" onclick="minePage.goToAdmin()">
+        <div class="admin-entry">
+          <div class="admin-icon">⚙️</div>
+          <div class="admin-info">
+            <div class="admin-title">管理员后台</div>
+            <div class="admin-desc">管理产品和运费规则</div>
+          </div>
+          <div class="admin-arrow">›</div>
+        </div>
+      </div>
+
+      <!-- 我的收藏 -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">⭐ 我的收藏</div>
+          <div class="section-action" id="clear-fav-btn" onclick="minePage.clearFavorites()" style="display:none">清空</div>
+        </div>
+        <div id="mine-favorites">
+          <div class="empty">
+            <div class="empty-icon">❤️</div>
+            <div>暂无收藏</div>
+            <div class="hint">在产品页点击收藏按钮</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 功能列表 -->
+      <div class="card menu-list">
+        <div class="menu-item">
+          <div class="menu-icon">📋</div>
+          <div class="menu-text">查询历史</div>
+          <div class="menu-arrow">›</div>
+        </div>
+        <div class="menu-item">
+          <div class="menu-icon">📞</div>
+          <div class="menu-text">联系客服</div>
+          <div class="menu-arrow">›</div>
+        </div>
+        <div class="menu-item">
+          <div class="menu-icon">ℹ️</div>
+          <div class="menu-text">关于我们</div>
+          <div class="menu-arrow">›</div>
+        </div>
+      </div>
+
+      <div class="version">运费助手 v1.0.0</div>
+    </div>
+    <!-- TabBar -->
+    <div class="tab-bar">
+      <div class="tab-item" onclick="router.go('index')">
+        <span>🏠</span><span>首页</span>
+      </div>
+      <div class="tab-item" onclick="router.go('search')">
+        <span>🔍</span><span>搜索</span>
+      </div>
+      <div class="tab-item active" onclick="router.go('mine')">
+        <span>👤</span><span>我的</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 管理员后台 ===== -->
+  <div id="page-admin" class="page">
+    <div class="nav-bar nav-bar-back">
+      <span class="back-btn" onclick="router.back()">‹</span>
+      <span>管理员后台</span>
+    </div>
+    <div class="container">
+      <div class="admin-header">
+        <div class="welcome">欢迎回来</div>
+        <div class="admin-title-text">管理员后台</div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-num" id="stat-product">0</div>
+          <div class="stat-label">产品数量</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="stat-zone">0</div>
+          <div class="stat-label">地区数量</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="stat-fee">0</div>
+          <div class="stat-label">运费规则</div>
+        </div>
+      </div>
+
+      <div class="menu-list card">
+        <div class="menu-item" onclick="router.go('admin-product')">
+          <div class="menu-icon" style="background:#FFF3E0">📦</div>
+          <div class="menu-info">
+            <div class="menu-title">产品管理</div>
+            <div class="menu-desc">添加、编辑、删除产品</div>
+          </div>
+          <div class="menu-arrow">›</div>
+        </div>
+        <div class="menu-item" onclick="router.go('admin-fee')">
+          <div class="menu-icon" style="background:#E8F5E9">💰</div>
+          <div class="menu-info">
+            <div class="menu-title">运费规则</div>
+            <div class="menu-desc">设置各地区运费价格</div>
+          </div>
+          <div class="menu-arrow">›</div>
+        </div>
+      </div>
+
+      <div class="init-section">
+        <div class="init-title">⚠️ 数据初始化</div>
+        <div class="init-desc">如果还没有数据，点击下方按钮初始化示例数据</div>
+        <div class="init-btn" onclick="adminPage.initData()">初始化示例数据</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 产品管理页 ===== -->
+  <div id="page-admin-product" class="page">
+    <div class="nav-bar nav-bar-back">
+      <span class="back-btn" onclick="router.back()">‹</span>
+      <span>产品管理</span>
+    </div>
+    <div class="container pb-120">
+      <div id="admin-product-body">
+        <div class="loading">加载中...</div>
+      </div>
+    </div>
+
+    <!-- 底部按钮 -->
+    <div class="action-row">
+      <div class="add-btn" onclick="adminProductPage.showAddModal()">➕ 添加产品</div>
+      <div class="import-btn" onclick="adminProductPage.showImportModal()">📥 批量导入</div>
+    </div>
+    <div class="import-hint">
+      支持JSON/Excel导入，<span class="link" onclick="adminProductPage.loadSampleData()">📦 一键导入示例数据(226个产品)</span>
+      · <span class="link" onclick="adminProductPage.openImportGuide()">导入指南</span>
+    </div>
+  </div>
+
+  <!-- ===== 运费规则页 ===== -->
+  <div id="page-admin-fee" class="page">
+    <div class="nav-bar nav-bar-back">
+      <span class="back-btn" onclick="router.back()">‹</span>
+      <span>运费规则</span>
+    </div>
+    <div class="container">
+      <!-- 产品选择 -->
+      <div class="product-select" onclick="adminFeePage.showProductPicker()">
+        <div class="product-info-row">
+          <span class="product-icon-sm" id="fee-selected-icon">📦</span>
+          <span class="product-name-sm" id="fee-selected-name">选择产品</span>
+        </div>
+        <span class="arrow">▼</span>
+      </div>
+
+      <div id="fee-editor-body"></div>
+    </div>
+  </div>
+
+  <!-- ===== 管理员登录弹窗 ===== -->
+  <div class="modal" id="login-modal" onclick="minePage.closeLoginModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="modal-title">管理员登录</div>
+      <div class="modal-form">
+        <div class="form-item">
+          <input type="text" id="login-username" placeholder="请输入管理员账号">
+        </div>
+        <div class="form-item">
+          <input type="password" id="login-password" placeholder="请输入密码">
+        </div>
+      </div>
+      <div class="modal-buttons">
+        <button class="btn-cancel" onclick="minePage.closeLoginModal()">取消</button>
+        <button class="btn-confirm" onclick="minePage.confirmLogin()">登录</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 添加/编辑产品弹窗 ===== -->
+  <div class="modal" id="product-modal" onclick="adminProductPage.closeModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="modal-title" id="product-modal-title">添加产品</div>
+      <div class="form-item">
+        <div class="form-label">产品名称</div>
+        <input class="form-input" id="product-form-name" placeholder="请输入产品名称">
+      </div>
+      <div class="form-item">
+        <div class="form-label">产品分类</div>
+        <input class="form-input" id="product-form-category" placeholder="如：饼干类、茶叶类">
+      </div>
+      <div class="form-item">
+        <div class="form-label">提示语</div>
+        <input class="form-input" id="product-form-tips" placeholder="如：5件包邮">
+      </div>
+      <div class="form-item">
+        <div class="form-label">选择图标</div>
+        <div class="icon-grid" id="icon-grid">
+          <span class="icon-item active" data-icon="📦" onclick="adminProductPage.selectIcon(this)">📦</span>
+          <span class="icon-item" data-icon="🍪" onclick="adminProductPage.selectIcon(this)">🍪</span>
+          <span class="icon-item" data-icon="🍵" onclick="adminProductPage.selectIcon(this)">🍵</span>
+          <span class="icon-item" data-icon="🥜" onclick="adminProductPage.selectIcon(this)">🥜</span>
+          <span class="icon-item" data-icon="🍯" onclick="adminProductPage.selectIcon(this)">🍯</span>
+          <span class="icon-item" data-icon="🧃" onclick="adminProductPage.selectIcon(this)">🧃</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <div class="modal-btn cancel" onclick="adminProductPage.closeModal()">取消</div>
+        <div class="modal-btn confirm" onclick="adminProductPage.saveProduct()">保存</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 批量导入弹窗 ===== -->
+  <div class="modal" id="import-modal" onclick="adminProductPage.closeImportModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="modal-title">📥 批量导入</div>
+      <div class="import-area" onclick="document.getElementById('import-file-input').click()">
+        <span class="import-icon">📁</span>
+        <span class="import-text" id="import-filename">点击选择 Excel(.xlsx) 或 JSON 文件</span>
+        <input type="file" id="import-file-input" accept=".json,.xlsx,.xls" style="display:none" onchange="adminProductPage.onFileChosen(this)">
+      </div>
+      <div id="import-preview" class="import-preview"></div>
+      <div class="import-options">
+        <label class="radio-item">
+          <input type="radio" name="import-mode" value="merge" checked> 合并（追加/更新已有）
+        </label>
+        <label class="radio-item">
+          <input type="radio" name="import-mode" value="replace"> 替换（清空后全量导入）
+        </label>
+      </div>
+      <div class="modal-actions">
+        <div class="modal-btn cancel" onclick="adminProductPage.closeImportModal()">取消</div>
+        <div class="modal-btn confirm" onclick="adminProductPage.doImport()">确认导入</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 产品选择器（运费页） ===== -->
+  <div class="modal modal-bottom" id="product-picker-modal" onclick="adminFeePage.closePicker()">
+    <div class="picker-content" onclick="event.stopPropagation()">
+      <div class="picker-header">
+        <span class="picker-title">选择产品</span>
+        <span class="picker-close" onclick="adminFeePage.closePicker()">✕</span>
+      </div>
+      <div class="picker-list" id="picker-list"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+</div>
+
+<script src="db.js"></script>
+<script src="pages/index.js"></script>
+<script src="pages/search.js"></script>
+<script src="pages/fee.js"></script>
+<script src="pages/mine.js"></script>
+<script src="pages/admin.js"></script>
+<script src="pages/admin-product.js"></script>
+<script src="pages/admin-fee.js"></script>
+<script src="router.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
